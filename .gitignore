@@ -1,1 +1,17 @@
-!!ONEFLUID BUG-FIXES!!Home screen animations now work on One UI 9.5Opening and closing several apps quickly no longer glitchesFixed folder icons flashing or changing brightness, and lines around them when closing an app Live blur no longer sticks out of folders while scrollingFixed icon outlines being off in the unlock animation on One UI 9.5 Background blur is back behind full screen foldersFixed corrupted widget previewsBetter lyrics sourcesFluid Icons now show up in app search too
+# Gradle
+.gradle/
+build/
+*/build/
+
+# Local config
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.navigation/
+captures/
+
+# OS junk
+.DS_Store
+Thumbs.db
