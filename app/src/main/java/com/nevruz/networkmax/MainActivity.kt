@@ -137,7 +137,8 @@ fun Screen() {
             }
 
             item {
-                IosGroup {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    IosGroup {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -145,7 +146,7 @@ fun Screen() {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.traffic_marking), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                             Text(
-                                if (on) stringResource(R.string.enabled) else stringResource(R.string.disabled),
+                                if (on) stringResource(R.string.state_enabled) else stringResource(R.string.state_disabled),
                                 color = IosSecondary,
                                 fontSize = 13.sp
                             )
@@ -177,6 +178,7 @@ fun Screen() {
                     if (log.isNotBlank()) {
                         IosDivider()
                         Text(log, Modifier.padding(16.dp), color = IosSecondary, fontSize = 12.sp)
+                    }
                     }
                 }
             }
@@ -311,7 +313,6 @@ fun Screen() {
 private fun IosGroup(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxWidth()
-            .padding(horizontal = 20.dp)
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
     ) { content() }
 }
