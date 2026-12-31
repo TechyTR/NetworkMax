@@ -16,4 +16,6 @@
     <string name="level_normal">Normale (CS0)</string>
     <string name="level_high">Alta (AF41)</string>
     <string name="level_highest">Massima (CS6)</string>
+    <string name="state_enabled">Attivo</string>
+    <string name="state_disabled">Disattivato</string>
 </resources>
