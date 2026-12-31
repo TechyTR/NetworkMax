@@ -70,11 +70,6 @@ Root and Shizuku permissions are powerful. Only grant them to software you trust
 - Minimum Android version: API 29
 
 Contributions, bug reports, and translation improvements are welcome.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
-
 ---
 
 Developed by **Nevruz**.
