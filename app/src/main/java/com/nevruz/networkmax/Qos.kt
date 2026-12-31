@@ -124,7 +124,13 @@ object ShizukuRunner {
     }
 
     private fun runProcess(command: Array<String>): Pair<Int, String> {
-        val process = Shizuku.newProcess(command, null, null)
+        // Shizuku API 13 keeps this legacy bridge private; invoke it reflectively.
+        // A future migration should replace this with a dedicated Shizuku UserService.
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java
+        )
+        method.isAccessible = true
+        val process = method.invoke(null, command, null, null) as rikka.shizuku.ShizukuRemoteProcess
         val output = process.inputStream.bufferedReader().readText()
         val error = process.errorStream.bufferedReader().readText()
         val exitCode = process.waitFor()
