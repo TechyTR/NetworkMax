@@ -16,4 +16,6 @@
     <string name="level_normal">Normal (CS0)</string>
     <string name="level_high">Yüksek (AF41)</string>
     <string name="level_highest">En yüksek (CS6)</string>
+    <string name="state_enabled">Etkin</string>
+    <string name="state_disabled">Devre dışı</string>
 </resources>
