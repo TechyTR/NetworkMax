@@ -3,109 +3,131 @@ package com.nevruz.networkmax
 import android.content.*
 import rikka.shizuku.Shizuku
 
-val LEVELS = listOf(-1 to "Varsayılan", 8 to "Düşük (CS1)", 0 to "Normal (CS0)",
-    34 to "Yüksek (AF41)", 48 to "En yüksek (CS6)")
+val LEVELS = listOf(
+    -1 to R.string.level_default,
+    8 to R.string.level_low,
+    0 to R.string.level_normal,
+    34 to R.string.level_high,
+    48 to R.string.level_highest
+)
 
-fun label(v: Int) = LEVELS.first { it.first == v }.second
-fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("qos", Context.MODE_PRIVATE)
+fun label(context: Context, value: Int): String =
+    context.getString(LEVELS.firstOrNull { it.first == value }?.second ?: R.string.level_default)
 
-/** Hangi yoldan komut çalıştırılacağı: "root" (su) ya da "shizuku". */
-fun execMethod(c: Context): String = prefs(c).getString("method", "root") ?: "root"
+fun prefs(c: Context): SharedPreferences =
+    c.getSharedPreferences("qos", Context.MODE_PRIVATE)
+
+/** Selects the command execution backend: "root" (su) or "shizuku". */
+fun execMethod(c: Context): String =
+    prefs(c).getString("method", "root") ?: "root"
 
 object Qos {
     private fun script(c: Context): String {
-        val p = prefs(c)
-        val on = p.getBoolean("on", false)
-        val s = StringBuilder("rc=0\n")
+        val preferences = prefs(c)
+        val enabled = preferences.getBoolean("on", false)
+        val script = StringBuilder("rc=0\n")
+
         for (tool in listOf("iptables", "ip6tables")) {
-            val t = "$tool -w -t mangle"
-            s.appendLine("$t -N NETMAX 2>/dev/null")
-            s.appendLine("$t -F NETMAX || rc=1")
-            if (on) {
-                p.all.forEach { (key, value) ->
+            val table = "$tool -w -t mangle"
+            script.appendLine("$table -N NETMAX 2>/dev/null")
+            script.appendLine("$table -F NETMAX || rc=1")
+
+            if (enabled) {
+                preferences.all.forEach { (key, value) ->
                     if (!key.startsWith("app:")) return@forEach
                     val uid = runCatching {
                         c.packageManager.getApplicationInfo(key.drop(4), 0).uid
                     }.getOrNull() ?: return@forEach
-                    val m = "-m owner --uid-owner $uid"
-                    s.appendLine("$t -A NETMAX $m -j DSCP --set-dscp $value || rc=1")
-                    s.appendLine("$t -A NETMAX $m -j RETURN || rc=1")
+                    val dscp = (value as? Int) ?: return@forEach
+                    if (dscp !in 0..63) return@forEach
+                    val ownerMatch = "-m owner --uid-owner $uid"
+                    script.appendLine("$table -A NETMAX $ownerMatch -j DSCP --set-dscp $dscp || rc=1")
+                    script.appendLine("$table -A NETMAX $ownerMatch -j RETURN || rc=1")
                 }
-                val g = p.getInt("global", 48)
-                if (g >= 0) s.appendLine("$t -A NETMAX -j DSCP --set-dscp $g || rc=1")
+
+                val global = preferences.getInt("global", 48)
+                if (global in 0..63) {
+                    script.appendLine("$table -A NETMAX -j DSCP --set-dscp $global || rc=1")
+                }
             }
-            s.appendLine("$t -C OUTPUT ! -o lo -j NETMAX 2>/dev/null || $t -A OUTPUT ! -o lo -j NETMAX || rc=1")
+
+            script.appendLine(
+                "$table -C OUTPUT ! -o lo -j NETMAX 2>/dev/null || " +
+                    "$table -A OUTPUT ! -o lo -j NETMAX || rc=1"
+            )
         }
-        return s.append("exit \$rc\n").toString()
+        return script.append("exit \$rc\n").toString()
     }
 
     @Synchronized
-    fun apply(c: Context): String = execute(c, script(c))
+    fun apply(context: Context): String = execute(context, script(context))
 
-    fun status(c: Context): String =
-        execute(c, "iptables -w -t mangle -L NETMAX -v -n\n")
+    fun status(context: Context): String =
+        execute(context, "iptables -w -t mangle -L NETMAX -v -n\n")
 
-    private fun execute(c: Context, script: String): String =
-        if (execMethod(c) == "shizuku") ShizukuRunner.run(script) else runAsSu(script)
+    private fun execute(context: Context, commandScript: String): String =
+        if (execMethod(context) == "shizuku") ShizukuRunner.run(commandScript)
+        else runAsSu(commandScript)
 
-    private fun runAsSu(script: String): String = try {
-        val proc = ProcessBuilder("su").redirectErrorStream(true).start()
-        proc.outputStream.bufferedWriter().use { it.write(script) }
-        val out = proc.inputStream.bufferedReader().readText()
-        val code = proc.waitFor()
-        (if (code == 0) "Tamam" else "Hata (kod $code)") + "\n" + out
-    } catch (e: Exception) {
-        "Root erişimi yok: ${e.message}"
+    private fun runAsSu(commandScript: String): String = try {
+        val process = ProcessBuilder("su").redirectErrorStream(true).start()
+        process.outputStream.bufferedWriter().use { it.write(commandScript) }
+        val output = process.inputStream.bufferedReader().readText()
+        val exitCode = process.waitFor()
+        (if (exitCode == 0) "OK" else "Error (exit code $exitCode)") + "\n" + output
+    } catch (error: Exception) {
+        "Root access unavailable: ${error.message}"
     }
 }
 
 /**
- * Shizuku üzerinden komut çalıştırma. Shizuku servisi root ile başlatıldıysa
- * (KernelSU/Magisk yöneticisinde "Shizuku'yu root ile başlat") komutlar zaten
- * root yetkisiyle çalışır; shell (adb) ile başlatıldıysa önce "su -c" ile
- * sarmalamayı dener, mümkün değilse olduğu gibi çalıştırır.
+ * Shizuku command execution. A Shizuku service started with elevated privileges
+ * can run the firewall commands directly. An adb-shell service may not have
+ * sufficient privileges; in that case the command output will report failure.
  */
 object ShizukuRunner {
     fun isReady(): Boolean =
-        try { Shizuku.pingBinder() && !Shizuku.isPreV11() } catch (e: Throwable) { false }
+        try { Shizuku.pingBinder() && !Shizuku.isPreV11() }
+        catch (_: Throwable) { false }
 
     fun hasPermission(): Boolean =
-        try { isReady() && Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED }
-        catch (e: Throwable) { false }
+        try {
+            isReady() && Shizuku.checkSelfPermission() ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        } catch (_: Throwable) { false }
 
     fun requestPermission(code: Int) {
         if (isReady()) runCatching { Shizuku.requestPermission(code) }
     }
 
-    fun run(script: String): String {
-        if (!isReady()) return "Shizuku çalışmıyor. Shizuku uygulamasını başlatın."
-        if (!hasPermission()) return "Shizuku izni verilmedi. İzin isteyin."
+    fun run(commandScript: String): String {
+        if (!isReady()) return "Shizuku is not running. Start the Shizuku service first."
+        if (!hasPermission()) return "Shizuku permission has not been granted."
         return try {
-            // Önce doğrudan dener; "Operation not permitted" görürse su ile sarar.
-            val direct = runProcess(arrayOf("sh", "-c", script))
-            if (direct.contains("not permitted", ignoreCase = true) ||
-                direct.contains("Hata", ignoreCase = true)
-            ) {
-                runProcess(arrayOf("sh", "-c", "su -c '" + script.replace("'", "'\\''") + "'"))
-            } else direct
-        } catch (e: Exception) {
-            "Shizuku hatası: ${e.message}"
+            val process = Shizuku.newProcess(arrayOf("sh", "-c", commandScript), null, null)
+            val output = process.inputStream.bufferedReader().readText()
+            val error = process.errorStream.bufferedReader().readText()
+            val exitCode = process.waitFor()
+            (if (exitCode == 0) "OK" else "Error (exit code $exitCode)") + "\n" + output + error
+        } catch (error: Exception) {
+            "Shizuku error: ${error.message}"
         }
-    }
-
-    private fun runProcess(cmd: Array<String>): String {
-        val process = Shizuku.newProcess(cmd, null, null)
-        val out = process.inputStream.bufferedReader().readText()
-        val err = process.errorStream.bufferedReader().readText()
-        val code = process.waitFor()
-        return (if (code == 0) "Tamam" else "Hata (kod $code)") + "\n" + out + err
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED || !prefs(context).getBoolean("on", false)) return
-        val pending = goAsync()
-        Thread { Qos.apply(context); pending.finish() }.start()
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED ||
+            !prefs(context).getBoolean("on", false)
+        ) return
+
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                Qos.apply(context)
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
     }
 }
