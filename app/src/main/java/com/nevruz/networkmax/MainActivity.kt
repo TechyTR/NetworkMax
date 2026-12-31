@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -64,15 +65,15 @@ fun Screen() {
     var version by remember { mutableIntStateOf(0) }
 
     fun run(job: () -> String) {
-        log = "Çalışıyor..."
+        log = context.getString(R.string.running)
         scope.launch { log = withContext(Dispatchers.IO) { job() } }
     }
 
     LaunchedEffect(Unit) {
         apps = withContext(Dispatchers.IO) {
             val pm = context.packageManager
-            val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            pm.queryIntentActivities(main, 0)
+            val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            pm.queryIntentActivities(mainIntent, 0)
                 .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
                 .distinctBy { it.pkg }
                 .sortedBy { it.name.lowercase() }
@@ -80,39 +81,46 @@ fun Screen() {
     }
 
     Scaffold(
-        topBar = { SmallTopAppBar(title = "NetworkMax") },
+        topBar = { SmallTopAppBar(title = stringResource(R.string.app_name)) },
         bottomBar = {
-            Text("by Nevruz", textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp))
+            Text(
+                stringResource(R.string.developed_by),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp)
+            )
         }
     ) { pad ->
         LazyColumn(
-            Modifier.fillMaxSize(), contentPadding = pad,
+            Modifier.fillMaxSize(),
+            contentPadding = pad,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
                 Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Çalıştırma yolu", Modifier.weight(1f))
-                        }
+                        Text(stringResource(R.string.execution_method), Modifier.weight(1f))
                         Row(Modifier.fillMaxWidth()) {
-                            listOf("root" to "Root (su)", "shizuku" to "Shizuku").forEach { (value, name) ->
+                            listOf(
+                                "root" to R.string.root,
+                                "shizuku" to R.string.shizuku
+                            ).forEach { (value, titleRes) ->
                                 TextButton(
-                                    name, modifier = Modifier.weight(1f),
+                                    stringResource(titleRes),
+                                    modifier = Modifier.weight(1f),
                                     onClick = {
                                         method = value
                                         p.edit().putString("method", value).apply()
                                     },
                                     colors = if (value == method) ButtonDefaults.textButtonColorsPrimary()
-                                             else ButtonDefaults.textButtonColors()
+                                    else ButtonDefaults.textButtonColors()
                                 )
                             }
                         }
                         if (method == "shizuku" && !ShizukuRunner.hasPermission()) {
-                            TextButton("Shizuku izni iste", onClick = {
-                                ShizukuRunner.requestPermission(SHIZUKU_PERM_CODE)
-                            })
+                            TextButton(
+                                stringResource(R.string.request_shizuku_permission),
+                                onClick = { ShizukuRunner.requestPermission(SHIZUKU_PERM_CODE) }
+                            )
                         }
                     }
                 }
@@ -121,36 +129,43 @@ fun Screen() {
                 Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Etiketleme", Modifier.weight(1f))
+                            Text(stringResource(R.string.traffic_marking), Modifier.weight(1f))
                             Switch(checked = on, onCheckedChange = {
                                 on = it
                                 p.edit().putBoolean("on", it).apply()
                                 run { Qos.apply(context) }
                             })
                         }
-                        Text("Genel öncelik")
+                        Text(stringResource(R.string.global_priority))
                         Levels(global) {
                             global = it
                             p.edit().putInt("global", it).apply()
                             run { Qos.apply(context) }
                         }
-                        TextButton("Paket sayacını göster", onClick = { run { Qos.status(context) } })
+                        TextButton(
+                            stringResource(R.string.show_packet_rules),
+                            onClick = { run { Qos.status(context) } }
+                        )
                         if (log.isNotEmpty()) Text(log)
                     }
                 }
             }
             item {
-                TextField(query, { query = it }, label = "Uygulama ara",
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                TextField(
+                    query,
+                    { query = it },
+                    label = stringResource(R.string.search_apps),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                )
             }
             items(apps.filter { it.name.contains(query, ignoreCase = true) }, key = { it.pkg }) { app ->
                 val level = remember(version) { p.getInt("app:${app.pkg}", -1) }
                 val icon = remember(app.pkg) {
-                    val d = context.packageManager.getApplicationIcon(app.pkg)
-                    val b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
-                    d.setBounds(0, 0, 120, 120)
-                    d.draw(Canvas(b))
-                    b.asImageBitmap()
+                    val drawable = context.packageManager.getApplicationIcon(app.pkg)
+                    val bitmap = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
+                    drawable.setBounds(0, 0, 120, 120)
+                    drawable.draw(Canvas(bitmap))
+                    bitmap.asImageBitmap()
                 }
                 Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     Column {
@@ -163,13 +178,13 @@ fun Screen() {
                             Image(icon, null, Modifier.size(40.dp))
                             Column(Modifier.padding(start = 12.dp)) {
                                 Text(app.name)
-                                Text(label(level), color = MiuixTheme.colorScheme.primary)
+                                Text(label(context, level), color = MiuixTheme.colorScheme.primary)
                             }
                         }
                         if (open == app.pkg) Levels(level) {
-                            val e = p.edit()
-                            if (it < 0) e.remove("app:${app.pkg}") else e.putInt("app:${app.pkg}", it)
-                            e.apply()
+                            val editor = p.edit()
+                            if (it < 0) editor.remove("app:${app.pkg}") else editor.putInt("app:${app.pkg}", it)
+                            editor.apply()
                             version++
                             run { Qos.apply(context) }
                         }
@@ -183,11 +198,13 @@ fun Screen() {
 @Composable
 fun Levels(selected: Int, onPick: (Int) -> Unit) {
     Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LEVELS.forEach { (value, name) ->
+        LEVELS.forEach { (value, titleRes) ->
             TextButton(
-                name, onClick = { onPick(value) }, modifier = Modifier.fillMaxWidth(),
+                stringResource(titleRes),
+                onClick = { onPick(value) },
+                modifier = Modifier.fillMaxWidth(),
                 colors = if (value == selected) ButtonDefaults.textButtonColorsPrimary()
-                         else ButtonDefaults.textButtonColors()
+                else ButtonDefaults.textButtonColors()
             )
         }
     }
