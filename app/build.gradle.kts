@@ -22,7 +22,7 @@ android {
 
 dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
-    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.1")
+    implementation("androidx.compose.material3:material3:1.4.0")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
 }
