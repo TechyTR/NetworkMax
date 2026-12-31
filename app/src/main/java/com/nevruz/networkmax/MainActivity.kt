@@ -24,8 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
-import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.theme.*
+import androidx.compose.material3.*
 
 data class App(val pkg: String, val name: String)
 
@@ -39,8 +38,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Shizuku.addRequestPermissionResultListener(permListener)
         setContent {
-            val theme = remember { ThemeController(ColorSchemeMode.System) }
-            MiuixTheme(controller = theme) { Screen() }
+            MaterialTheme { Screen() }
         }
     }
 
@@ -50,6 +48,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Screen() {
     val context = LocalContext.current.applicationContext
@@ -81,7 +80,7 @@ fun Screen() {
     }
 
     Scaffold(
-        topBar = { SmallTopAppBar(title = stringResource(R.string.app_name)) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
         bottomBar = {
             Text(
                 stringResource(R.string.developed_by),
@@ -105,22 +104,20 @@ fun Screen() {
                                 "shizuku" to R.string.shizuku
                             ).forEach { (value, titleRes) ->
                                 TextButton(
-                                    stringResource(titleRes),
                                     modifier = Modifier.weight(1f),
                                     onClick = {
                                         method = value
                                         p.edit().putString("method", value).apply()
                                     },
-                                    colors = if (value == method) ButtonDefaults.textButtonColorsPrimary()
+                                    colors = if (value == method) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                                     else ButtonDefaults.textButtonColors()
-                                )
+                                ) { Text(stringResource(titleRes)) }
                             }
                         }
                         if (method == "shizuku" && !ShizukuRunner.hasPermission()) {
                             TextButton(
-                                stringResource(R.string.request_shizuku_permission),
                                 onClick = { ShizukuRunner.requestPermission(SHIZUKU_PERM_CODE) }
-                            )
+                            ) { Text(stringResource(R.string.request_shizuku_permission)) }
                         }
                     }
                 }
@@ -143,19 +140,19 @@ fun Screen() {
                             run { Qos.apply(context) }
                         }
                         TextButton(
-                            stringResource(R.string.show_packet_rules),
                             onClick = { run { Qos.status(context) } }
-                        )
+                        ) { Text(stringResource(R.string.show_packet_rules)) }
                         if (log.isNotEmpty()) Text(log)
                     }
                 }
             }
             item {
-                TextField(
-                    query,
-                    { query = it },
-                    label = stringResource(R.string.search_apps),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.search_apps)) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    singleLine = true
                 )
             }
             items(apps.filter { it.name.contains(query, ignoreCase = true) }, key = { it.pkg }) { app ->
@@ -178,7 +175,7 @@ fun Screen() {
                             Image(icon, null, Modifier.size(40.dp))
                             Column(Modifier.padding(start = 12.dp)) {
                                 Text(app.name)
-                                Text(label(context, level), color = MiuixTheme.colorScheme.primary)
+                                Text(label(context, level), color = MaterialTheme.colorScheme.primary)
                             }
                         }
                         if (open == app.pkg) Levels(level) {
@@ -200,12 +197,11 @@ fun Levels(selected: Int, onPick: (Int) -> Unit) {
     Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LEVELS.forEach { (value, titleRes) ->
             TextButton(
-                stringResource(titleRes),
                 onClick = { onPick(value) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = if (value == selected) ButtonDefaults.textButtonColorsPrimary()
+                colors = if (value == selected) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                 else ButtonDefaults.textButtonColors()
-            )
+            ) { Text(stringResource(titleRes)) }
         }
     }
 }
