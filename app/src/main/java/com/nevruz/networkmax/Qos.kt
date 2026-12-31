@@ -81,9 +81,8 @@ object Qos {
 }
 
 /**
- * Shizuku command execution. A Shizuku service started with elevated privileges
- * can run the firewall commands directly. An adb-shell service may not have
- * sufficient privileges; in that case the command output will report failure.
+ * Shizuku can be started with elevated privileges or as an adb shell.
+ * If direct execution is denied, retry through su when the service can access it.
  */
 object ShizukuRunner {
     fun isReady(): Boolean =
@@ -104,14 +103,32 @@ object ShizukuRunner {
         if (!isReady()) return "Shizuku is not running. Start the Shizuku service first."
         if (!hasPermission()) return "Shizuku permission has not been granted."
         return try {
-            val process = Shizuku.newProcess(arrayOf("sh", "-c", commandScript), null, null)
-            val output = process.inputStream.bufferedReader().readText()
-            val error = process.errorStream.bufferedReader().readText()
-            val exitCode = process.waitFor()
-            (if (exitCode == 0) "OK" else "Error (exit code $exitCode)") + "\n" + output + error
+            val direct = runProcess(arrayOf("sh", "-c", commandScript))
+            if (direct.first == 0) {
+                "OK\n" + direct.second
+            } else {
+                val quoted = commandScript.replace("'", "'\\''")
+                val elevated = runCatching {
+                    runProcess(arrayOf("sh", "-c", "su -c '$quoted'"))
+                }.getOrNull()
+                if (elevated != null && elevated.first == 0) {
+                    "OK (su fallback)\n" + elevated.second
+                } else {
+                    "Error (exit code ${direct.first})\n" + direct.second +
+                        (elevated?.second ?: "")
+                }
+            }
         } catch (error: Exception) {
             "Shizuku error: ${error.message}"
         }
+    }
+
+    private fun runProcess(command: Array<String>): Pair<Int, String> {
+        val process = Shizuku.newProcess(command, null, null)
+        val output = process.inputStream.bufferedReader().readText()
+        val error = process.errorStream.bufferedReader().readText()
+        val exitCode = process.waitFor()
+        return exitCode to (output + error)
     }
 }
 
