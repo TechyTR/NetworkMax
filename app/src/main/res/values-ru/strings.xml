@@ -16,4 +16,6 @@
     <string name="level_normal">Обычный (CS0)</string>
     <string name="level_high">Высокий (AF41)</string>
     <string name="level_highest">Наивысший (CS6)</string>
+    <string name="state_enabled">Включено</string>
+    <string name="state_disabled">Отключено</string>
 </resources>
