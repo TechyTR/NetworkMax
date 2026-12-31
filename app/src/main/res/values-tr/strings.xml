@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetworkMax</string>
+    <string name="developed_by">Nevruz tarafından geliştirildi</string>
+    <string name="execution_method">Çalıştırma yöntemi</string>
+    <string name="root">Root (su)</string>
+    <string name="shizuku">Shizuku</string>
+    <string name="request_shizuku_permission">Shizuku izni iste</string>
+    <string name="traffic_marking">Trafik işaretleme</string>
+    <string name="global_priority">Genel öncelik</string>
+    <string name="show_packet_rules">Paket kurallarını göster</string>
+    <string name="search_apps">Uygulama ara</string>
+    <string name="running">Çalışıyor…</string>
+    <string name="level_default">Varsayılan</string>
+    <string name="level_low">Düşük (CS1)</string>
+    <string name="level_normal">Normal (CS0)</string>
+    <string name="level_high">Yüksek (AF41)</string>
+    <string name="level_highest">En yüksek (CS6)</string>
+</resources>
