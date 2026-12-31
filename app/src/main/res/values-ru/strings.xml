@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetworkMax</string>
+    <string name="developed_by">Разработано Nevruz</string>
+    <string name="execution_method">Способ выполнения</string>
+    <string name="root">Root (su)</string>
+    <string name="shizuku">Shizuku</string>
+    <string name="request_shizuku_permission">Запросить разрешение Shizuku</string>
+    <string name="traffic_marking">Маркировка трафика</string>
+    <string name="global_priority">Общий приоритет</string>
+    <string name="show_packet_rules">Показать правила пакетов</string>
+    <string name="search_apps">Поиск приложений</string>
+    <string name="running">Выполняется…</string>
+    <string name="level_default">По умолчанию</string>
+    <string name="level_low">Низкий (CS1)</string>
+    <string name="level_normal">Обычный (CS0)</string>
+    <string name="level_high">Высокий (AF41)</string>
+    <string name="level_highest">Наивысший (CS6)</string>
+</resources>
