@@ -8,7 +8,7 @@
 
 - Global outbound DSCP marking.
 - Per-application DSCP rules using Android application UIDs.
-- Root shell or Shizuku execution mode.
+- Root shell required
 - Optional re-application after device boot.
 - Jetpack Compose interface with Miuix components.
 - Localized interface: English, Turkish, Russian, Italian, and Spanish.
@@ -17,7 +17,7 @@
 ## Requirements
 
 - Android 10 (API 29) or newer.
-- Root access, or a running Shizuku service with the required permission.
+- Root access, or a running Shizuku service (with root access) with the required permission.
 - A network path that preserves and acts on DSCP markings for them to have any effect.
 
 ## Build
@@ -73,3 +73,5 @@ Contributions, bug reports, and translation improvements are welcome.
 ---
 
 Developed by **Nevruz**.
+
+## SHIZUKU DOESNT WORKS ONLY ROOT NEEDED
